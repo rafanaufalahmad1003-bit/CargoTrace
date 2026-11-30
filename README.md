@@ -12,6 +12,17 @@ scenarios are merged into **one global tracking network**:
 
 All lanes share one dashboard, one shipment registry, one exception queue, one audit trail and one API.
 
+## Live demo
+
+The app is exposed through a **Cloudflare Quick Tunnel**:
+
+<https://voluntary-departments-sympathy-exchange.trycloudflare.com>
+
+Sign in with a demo account from the table below (the password is printed on the login page).
+
+> The link is temporary: it is served from a laptop running XAMPP + `php artisan serve` + `cloudflared`,
+> and a quick-tunnel hostname changes every time the tunnel restarts.
+
 ## Feature checklist (mapped to the brief)
 
 - **Authentication & RBAC** — session login for the web UI, Sanctum bearer tokens for the API, three roles
