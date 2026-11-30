@@ -8,11 +8,13 @@ use Illuminate\Http\Request;
 class TrustProxies extends Middleware
 {
     /**
-     * Trust the local Cloudflare Tunnel agent so HTTPS scheme/host headers are honoured.
+     * Trust any upstream proxy: Cloudflare Tunnel on the laptop, Render's load
+     * balancer in production. X-Forwarded-* is only used for scheme/host
+     * detection, never for authorization decisions.
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies = ['127.0.0.1', '::1'];
+    protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.

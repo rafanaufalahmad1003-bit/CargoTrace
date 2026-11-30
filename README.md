@@ -102,6 +102,27 @@ The login page has one-click buttons that fill these accounts:
 | Customer (Southern Cross) | `southern@cargotrace.test` |
 | Customer (Meridian Foods) | `meridian@cargotrace.test` |
 
+## Permanent hosting (Render)
+
+The repository ships with a Docker image and a Render Blueprint, so the app can run on a public URL
+without the laptop. Infrastructure is free-tier: one Docker web service plus a managed PostgreSQL database.
+
+1. Push the repository to GitHub (already done: `rafanaufalahmad1003-bit/CargoTrace`).
+2. Generate an application key locally: `php artisan key:generate --show` → copy the `base64:...` output.
+3. Sign in to <https://render.com> with GitHub → **New → Blueprint** → choose this repository.
+4. Render reads `render.yaml`, then asks for **APP_KEY** (paste the value from step 2). Deploy.
+5. First boot runs `migrate --force` and seeds the demo dataset once (see `cargotrace:seed-demo-if-empty`).
+6. Open the service URL (`https://cargotrace-xxxx.onrender.com`) and log in with the demo accounts.
+
+Notes:
+
+- Free web services sleep after ~15 minutes idle; the first request afterwards takes 30–60 s to wake.
+- Free PostgreSQL instances on Render expire after roughly 30 days. For a longer-lived setup, create a free
+  database at <https://neon.tech> and set `DB_CONNECTION=pgsql` + `DATABASE_URL` in the Render dashboard
+  (remove the blueprint's `DATABASE_URL` link).
+- `APP_URL` is derived from `RENDER_EXTERNAL_HOSTNAME` at boot; no manual URL configuration is needed.
+- Set a real `APP_KEY` in the dashboard — the entrypoint only generates an ephemeral one when it is missing.
+
 ## Architecture
 
 ```
