@@ -102,26 +102,43 @@ The login page has one-click buttons that fill these accounts:
 | Customer (Southern Cross) | `southern@cargotrace.test` |
 | Customer (Meridian Foods) | `meridian@cargotrace.test` |
 
-## Permanent hosting (Render)
+## Permanent hosting (Back4App Containers + Neon)
 
-The repository ships with a Docker image and a Render Blueprint, so the app can run on a public URL
-without the laptop. Infrastructure is free-tier: one Docker web service plus a managed PostgreSQL database.
+Free, no credit card: the app runs as a Docker container on Back4App, the database is a free PostgreSQL
+instance on Neon. Both sign up with GitHub.
 
-1. Push the repository to GitHub (already done: `rafanaufalahmad1003-bit/CargoTrace`).
-2. Generate an application key locally: `php artisan key:generate --show` → copy the `base64:...` output.
-3. Sign in to <https://render.com> with GitHub → **New → Blueprint** → choose this repository.
-4. Render reads `render.yaml`, then asks for **APP_KEY** (paste the value from step 2). Deploy.
-5. First boot runs `migrate --force` and seeds the demo dataset once (see `cargotrace:seed-demo-if-empty`).
-6. Open the service URL (`https://cargotrace-xxxx.onrender.com`) and log in with the demo accounts.
+1. **Database — Neon** (<https://neon.tech>): sign in with GitHub, create a project (region Singapore),
+   copy the **direct** connection string (`postgres://user:pass@ep-xxx.aws.neon.tech/neondb?sslmode=require`).
+   Do not use the `-pooler` host.
+2. **Application key**: run `php artisan key:generate --show` locally and copy the `base64:...` value.
+3. **App — Back4App** (<https://www.back4app.com>): sign in with GitHub → **Build new app → Containers** →
+   connect the `CargoTrace` repository → Dockerfile path `./Dockerfile` → container port `8080`.
+4. Add these environment variables in the Back4App container settings:
+
+   | Variable | Value |
+   |---|---|
+   | `APP_NAME` | `CargoTrace` |
+   | `APP_ENV` | `production` |
+   | `APP_DEBUG` | `false` |
+   | `APP_URL` | `https://<app-name>.b4a.run` |
+   | `APP_KEY` | the `base64:...` value from step 2 |
+   | `DB_CONNECTION` | `pgsql` |
+   | `DATABASE_URL` | Neon direct connection string from step 1 |
+   | `LOG_CHANNEL` | `stderr` |
+
+5. Deploy. The container entrypoint runs `migrate --force` and seeds the demo dataset once
+   (`cargotrace:seed-demo-if-empty`), then starts Apache on `$PORT`.
+6. Open `https://<app-name>.b4a.run` and log in with the demo accounts.
 
 Notes:
 
-- Free web services sleep after ~15 minutes idle; the first request afterwards takes 30–60 s to wake.
-- Free PostgreSQL instances on Render expire after roughly 30 days. For a longer-lived setup, create a free
-  database at <https://neon.tech> and set `DB_CONNECTION=pgsql` + `DATABASE_URL` in the Render dashboard
-  (remove the blueprint's `DATABASE_URL` link).
-- `APP_URL` is derived from `RENDER_EXTERNAL_HOSTNAME` at boot; no manual URL configuration is needed.
-- Set a real `APP_KEY` in the dashboard — the entrypoint only generates an ephemeral one when it is missing.
+- The app name chosen on Back4App determines the public URL (`https://<app-name>.b4a.run`).
+- Free containers are small (256 MB) and free Neon databases auto-suspend when idle;
+  the first request after a long idle period may take a few seconds.
+- Set a real `APP_KEY` in the dashboard — the entrypoint only generates an ephemeral one when it is missing,
+  which would log everyone out on every restart.
+- If a different host is preferred, the same `Dockerfile` works on any platform that runs a container
+  listening on `$PORT` (Render's free plan also works and needs no credit card).
 
 ## Architecture
 
