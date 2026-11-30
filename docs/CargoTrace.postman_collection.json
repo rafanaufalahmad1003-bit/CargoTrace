@@ -1,0 +1,417 @@
+{
+  "info": {
+    "name": "CargoTrace API",
+    "description": "Global Shipment Visibility & Tracking Platform. Run Auth / Login first; the bearer token is stored automatically in the collection variable token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "" },
+    { "key": "shipmentId", "value": "1" },
+    { "key": "exceptionId", "value": "1" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"operator@cargotrace.test\",\n  \"password\": \"CargoTrace#2026\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/login", "host": ["{{baseUrl}}"], "path": ["api", "login"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "  console.log('Token stored in collection variable token');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/user", "host": ["{{baseUrl}}"], "path": ["api", "user"] }
+          }
+        },
+        {
+          "name": "Register customer",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"company\": \"Demo Trading Co\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/register", "host": ["{{baseUrl}}"], "path": ["api", "register"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/logout", "host": ["{{baseUrl}}"], "path": ["api", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "KPI snapshot",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/dashboard", "host": ["{{baseUrl}}"], "path": ["api", "dashboard"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipments",
+      "item": [
+        {
+          "name": "List shipments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/shipments?per_page=10&view=active",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shipments"],
+              "query": [
+                { "key": "per_page", "value": "10" },
+                { "key": "view", "value": "active" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show shipment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/shipments/{{shipmentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shipments", "{{shipmentId}}"]
+            }
+          }
+        },
+        {
+          "name": "Create shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": 4,\n  \"carrier_id\": 1,\n  \"lane_id\": 1,\n  \"origin_location_id\": 1,\n  \"destination_location_id\": 5,\n  \"cargo_type\": \"Electronics\",\n  \"weight_kg\": 820.5,\n  \"volume_m3\": 14.2,\n  \"expected_departure\": \"2026-12-02 08:00:00\",\n  \"expected_arrival\": \"2026-12-20 18:00:00\",\n  \"notes\": \"Postman demo shipment\",\n  \"items\": [\n    { \"description\": \"Laptop batch\", \"quantity\": 40, \"weight_kg\": 320, \"hs_code\": \"8471.30\" }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/shipments", "host": ["{{baseUrl}}"], "path": ["api", "shipments"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('shipmentId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Advance status",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"BOOKED\",\n  \"note\": \"Booked with carrier\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/shipments/{{shipmentId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shipments", "{{shipmentId}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Tracking timeline",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/shipments/{{shipmentId}}/tracking",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shipments", "{{shipmentId}}", "tracking"]
+            }
+          }
+        },
+        {
+          "name": "Add tracking event",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_type\": \"CHECKPOINT\",\n  \"status\": \"PICKED_UP\",\n  \"occurred_at\": \"2026-11-30T10:00:00Z\",\n  \"description\": \"Container gated in at Tanjung Priok\",\n  \"latitude\": -6.1006,\n  \"longitude\": 106.8865\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/shipments/{{shipmentId}}/tracking",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shipments", "{{shipmentId}}", "tracking"]
+            }
+          }
+        },
+        {
+          "name": "Raise exception",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CUSTOMS_HOLD\",\n  \"severity\": \"HIGH\",\n  \"description\": \"Customs requires the commercial invoice re-uploaded.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/shipments/{{shipmentId}}/exceptions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shipments", "{{shipmentId}}", "exceptions"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('exceptionId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Exceptions",
+      "item": [
+        {
+          "name": "List open exceptions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/exceptions?status=OPEN&severity=HIGH",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "exceptions"],
+              "query": [
+                { "key": "status", "value": "OPEN" },
+                { "key": "severity", "value": "HIGH" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show exception",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/exceptions/{{exceptionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "exceptions", "{{exceptionId}}"]
+            }
+          }
+        },
+        {
+          "name": "Resolve exception",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"severity\": \"MEDIUM\",\n  \"resolution_notes\": \"Invoice re-uploaded; customs released the shipment.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/exceptions/{{exceptionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "exceptions", "{{exceptionId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reference data",
+      "item": [
+        {
+          "name": "Lanes with stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/lanes", "host": ["{{baseUrl}}"], "path": ["api", "lanes"] }
+          }
+        },
+        {
+          "name": "Carriers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/carriers?active=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "carriers"],
+              "query": [{ "key": "active", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "Locations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/locations?q=rotterdam",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "locations"],
+              "query": [{ "key": "q", "value": "rotterdam" }]
+            }
+          }
+        },
+        {
+          "name": "Update lane threshold (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delay_threshold_hours\": 12,\n  \"kpi\": \"on_time_rate\",\n  \"focus_exception\": \"CUSTOMS_HOLD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lanes/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "lanes", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?filter=unread",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "notifications"],
+              "query": [{ "key": "filter", "value": "unread" }]
+            }
+          }
+        },
+        {
+          "name": "Unread count",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/notifications/unread-count", "host": ["{{baseUrl}}"], "path": ["api", "notifications", "unread-count"] }
+          }
+        },
+        {
+          "name": "Mark all read",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/notifications/read-all", "host": ["{{baseUrl}}"], "path": ["api", "notifications", "read-all"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Weather & geocoding",
+      "item": [
+        {
+          "name": "Current weather (Rotterdam)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/weather/current?lat=51.9244&lng=4.4777",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "weather", "current"],
+              "query": [
+                { "key": "lat", "value": "51.9244" },
+                { "key": "lng", "value": "4.4777" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Geocode Rotterdam",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/geocode?q=Rotterdam",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "geocode"],
+              "query": [{ "key": "q", "value": "Rotterdam" }]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
