@@ -14,14 +14,15 @@ All lanes share one dashboard, one shipment registry, one exception queue, one a
 
 ## Live demo
 
-The app is exposed through a **Cloudflare Quick Tunnel**:
+The app is hosted on **InfinityFree** (free PHP + MySQL):
 
-<https://voluntary-departments-sympathy-exchange.trycloudflare.com>
+<https://cargotrace-rafa.rf.gd>
 
 Sign in with a demo account from the table below (the password is printed on the login page).
 
-> The link is temporary: it is served from a laptop running XAMPP + `php artisan serve` + `cloudflared`,
-> and a quick-tunnel hostname changes every time the tunnel restarts.
+> On the very first visit InfinityFree shows a short JavaScript security check; wait until it
+> redirects you, then the login page loads normally. The previous Cloudflare Quick Tunnel link
+> was temporary and is no longer active.
 
 ## Feature checklist (mapped to the brief)
 
