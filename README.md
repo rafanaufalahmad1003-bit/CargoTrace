@@ -14,15 +14,16 @@ All lanes share one dashboard, one shipment registry, one exception queue, one a
 
 ## Live demo
 
-The app is hosted on **InfinityFree** (free PHP + MySQL):
+The app is deployed on **Railway** (Docker container + PostgreSQL):
 
-<https://cargotrace-rafa.rf.gd>
+<https://cargotrace-production-6b400dc9.up.railway.app>
 
 Sign in with a demo account from the table below (the password is printed on the login page).
 
-> On the very first visit InfinityFree shows a short JavaScript security check; wait until it
-> redirects you, then the login page loads normally. The previous Cloudflare Quick Tunnel link
-> was temporary and is no longer active.
+> The container runs on Railway's trial credit; after a long idle period the first request can take
+> a few seconds while the service and database wake up. The earlier InfinityFree deployment
+> (`cargotrace-rafa.rf.gd`) was retired because its free plan hit daily limits and the domain was
+> flagged as unsafe by browsers.
 
 ## Feature checklist (mapped to the brief)
 
@@ -62,7 +63,7 @@ Sign in with a demo account from the table below (the password is printed on the
 | Layer | Choice |
 |---|---|
 | Framework | Laravel 10.50 (PHP 8.1 — Laravel 12 requires PHP 8.2+, so 10 LTS was used for the XAMPP environment) |
-| Database | MySQL / MariaDB 10.4 (`cargotrace`) with migrations and seeders |
+| Database | MySQL / MariaDB 10.4 locally (XAMPP), PostgreSQL on Railway — one set of migrations and seeders |
 | Auth | Session guard (web) + Laravel Sanctum personal access tokens (API) |
 | Frontend | Blade templates, hand-written CSS design system, vanilla JavaScript |
 | Visualisation | Leaflet 1.9.4 + OSM tiles, Chart.js 4.4.1 (both vendored under `public/vendor`) |
@@ -103,43 +104,42 @@ The login page has one-click buttons that fill these accounts:
 | Customer (Southern Cross) | `southern@cargotrace.test` |
 | Customer (Meridian Foods) | `meridian@cargotrace.test` |
 
-## Permanent hosting (Back4App Containers + Neon)
+## Hosted deployment (Railway + PostgreSQL)
 
-Free, no credit card: the app runs as a Docker container on Back4App, the database is a free PostgreSQL
-instance on Neon. Both sign up with GitHub.
+The live demo runs on **Railway** (GitHub sign-in, no credit card): the repository is built from the
+`Dockerfile` and the database is Railway's PostgreSQL template.
 
-1. **Database — Neon** (<https://neon.tech>): sign in with GitHub, create a project (region Singapore),
-   copy the **direct** connection string (`postgres://user:pass@ep-xxx.aws.neon.tech/neondb?sslmode=require`).
-   Do not use the `-pooler` host.
-2. **Application key**: run `php artisan key:generate --show` locally and copy the `base64:...` value.
-3. **App — Back4App** (<https://www.back4app.com>): sign in with GitHub → **Build new app → Containers** →
-   connect the `CargoTrace` repository → Dockerfile path `./Dockerfile` → container port `8080`.
-4. Add these environment variables in the Back4App container settings:
+1. **Project** — <https://railway.com> → sign in with GitHub → **New Project → Deploy from GitHub repo** →
+   pick the `CargoTrace` repository (install the Railway GitHub app for it when prompted).
+   Railway detects `./Dockerfile` automatically.
+2. **Database** — in the same project add **New → Database → Add PostgreSQL**. It exposes `DATABASE_URL`.
+3. **Variables** — on the app service add:
 
    | Variable | Value |
    |---|---|
    | `APP_NAME` | `CargoTrace` |
    | `APP_ENV` | `production` |
    | `APP_DEBUG` | `false` |
-   | `APP_URL` | `https://<app-name>.b4a.run` |
-   | `APP_KEY` | the `base64:...` value from step 2 |
+   | `APP_KEY` | `${{ secret(32) }}` (Railway generates and keeps the value) |
    | `DB_CONNECTION` | `pgsql` |
-   | `DATABASE_URL` | Neon direct connection string from step 1 |
+   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+   | `SESSION_DRIVER` | `database` |
    | `LOG_CHANNEL` | `stderr` |
 
-5. Deploy. The container entrypoint runs `migrate --force` and seeds the demo dataset once
-   (`cargotrace:seed-demo-if-empty`), then starts Apache on `$PORT`.
-6. Open `https://<app-name>.b4a.run` and log in with the demo accounts.
+4. **Domain** — service **Settings → Networking → Generate Domain**, target port `8080`, then set
+   `APP_URL=https://<generated>.up.railway.app`.
+5. Deploy. The entrypoint runs `php artisan migrate --force`, seeds the demo dataset once
+   (`cargotrace:seed-demo-if-empty`) and starts Apache on `$PORT`.
 
 Notes:
 
-- The app name chosen on Back4App determines the public URL (`https://<app-name>.b4a.run`).
-- Free containers are small (256 MB) and free Neon databases auto-suspend when idle;
-  the first request after a long idle period may take a few seconds.
-- Set a real `APP_KEY` in the dashboard — the entrypoint only generates an ephemeral one when it is missing,
-  which would log everyone out on every restart.
-- If a different host is preferred, the same `Dockerfile` works on any platform that runs a container
-  listening on `$PORT` (Render's free plan also works and needs no credit card).
+- Every push to `main` triggers a rebuild. `SESSION_DRIVER=database` keeps sessions valid across
+  restarts through the `sessions` migration.
+- `${{ secret(32) }}` yields a 32-byte key, exactly what Laravel's `AES-256-CBC` cipher requires.
+  Without a stored `APP_KEY` the entrypoint generates an ephemeral one, which logs everyone out on
+  every restart.
+- The same `Dockerfile` runs on any container platform listening on `$PORT` (Back4App Containers and
+  Render also work — set the same variables and point `DATABASE_URL` at any PostgreSQL server).
 
 ## Architecture
 
