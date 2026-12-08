@@ -59,7 +59,8 @@ erDiagram
         string company
         string phone
         boolean is_active
-        timestamps
+        timestamp created_at
+        timestamp updated_at
     }
 
     LANES {
@@ -118,8 +119,9 @@ erDiagram
         string current_status "CREATED..DELIVERED"
         text notes
         bigint created_by FK "nullable"
-        timestamps
-        softDeletes
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     SHIPMENT_ITEMS {
@@ -144,7 +146,8 @@ erDiagram
         text description
         boolean is_exception
         bigint created_by FK "nullable"
-        timestamps
+        timestamp created_at
+        timestamp updated_at
     }
 
     SHIPMENT_EXCEPTIONS {
@@ -159,7 +162,8 @@ erDiagram
         text resolution_notes "nullable"
         bigint created_by FK "nullable"
         bigint resolved_by FK "nullable"
-        timestamps
+        timestamp created_at
+        timestamp updated_at
     }
 
     NOTIFICATIONS {
@@ -170,7 +174,8 @@ erDiagram
         text body
         bigint shipment_id FK "nullable"
         datetime read_at "nullable"
-        timestamps
+        timestamp created_at
+        timestamp updated_at
     }
 
     AUDIT_LOGS {
@@ -181,7 +186,8 @@ erDiagram
         bigint entity_id "nullable"
         json meta "nullable"
         string ip_address "nullable"
-        timestamps
+        timestamp created_at
+        timestamp updated_at
     }
 ```
 
