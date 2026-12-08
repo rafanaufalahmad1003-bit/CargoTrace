@@ -1,0 +1,60 @@
+CargoTrace test evidence
+========================
+
+Date      : 2026-12-08 16:07 SEAST
+PHP       : 8.1.25
+Composer  : Composer version 2.10.3 2026-08-27 13:34:23
+Command   : php artisan test   (PHPUnit, SQLite :memory: via phpunit.xml)
+
+----------------------------------------------------------------------
+
+
+   PASS  Tests\Unit\DomainTest
+  ✓ lifecycle allows only forward transitions                                                                    0.01s  
+  ✓ delivered is terminal
+  ✓ unknown status has no transitions
+
+   PASS  Tests\Unit\EtaServiceTest
+  ✓ on time shipment has no delay                                                                                0.17s  
+  ✓ low severity up to six hours                                                                                 0.02s  
+  ✓ medium severity between six and twenty four hours                                                            0.01s  
+  ✓ high severity above twenty four hours                                                                        0.01s  
+  ✓ delivered timestamp takes precedence                                                                         0.01s  
+  ✓ lane threshold from corridor applies                                                                         0.01s  
+
+   PASS  Tests\Feature\ApiAuthTest
+  ✓ login returns token for valid credentials                                                                    0.22s  
+  ✓ login rejects invalid password                                                                               0.05s  
+  ✓ login rejects deactivated account                                                                            0.04s  
+  ✓ protected endpoint requires authentication                                                                   0.04s  
+  ✓ register always creates customer role                                                                        0.05s  
+  ✓ logout revokes current token                                                                                 0.05s  
+
+   PASS  Tests\Feature\ShipmentApiTest
+  ✓ customer only sees own shipments                                                                             0.06s  
+  ✓ customer cannot view another customers shipment                                                              0.04s  
+  ✓ customer cannot create shipments                                                                             0.04s  
+  ✓ operator creates shipment with generated number                                                              0.06s  
+  ✓ store validation returns structured 422                                                                      0.04s  
+  ✓ status advance follows lifecycle and rejects invalid transition                                              0.05s  
+  ✓ tracking event cannot be dated in the future                                                                 0.05s  
+  ✓ exception lifecycle from open to resolved                                                                    0.05s  
+  ✓ customer cannot resolve exceptions                                                                           0.04s  
+  ✓ operator cannot change lane thresholds                                                                       0.04s  
+  ✓ admin can change lane threshold                                                                              0.04s  
+
+   PASS  Tests\Feature\WebSmokeTest
+  ✓ root redirects guests to login                                                                               0.05s  
+  ✓ login page renders                                                                                           0.05s  
+  ✓ dashboard requires authentication                                                                            0.04s  
+  ✓ staff can open dashboard and shipment pages                                                                  0.08s  
+  ✓ customer dashboard and scoped shipment list                                                                  0.06s  
+  ✓ customer cannot reach admin pages                                                                            0.04s  
+  ✓ operator cannot reach admin pages                                                                            0.04s  
+  ✓ admin pages render                                                                                           0.07s  
+  ✓ api docs page renders tryout console                                                                         0.04s  
+  ✓ notifications page renders                                                                                   0.05s  
+
+  Tests:    36 passed (116 assertions)
+  Duration: 2.01s
+

@@ -25,6 +25,19 @@ Sign in with a demo account from the table below (the password is printed on the
 > (`cargotrace-rafa.rf.gd`) was retired because its free plan hit daily limits and the domain was
 > flagged as unsafe by browsers.
 
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/data-dictionary.md](docs/data-dictionary.md) | Architecture + ERD (Mermaid source) and the full data dictionary |
+| [docs/erd.png](docs/erd.png) · [docs/architecture.png](docs/architecture.png) | Rendered diagrams |
+| [docs/api/README.md](docs/api/README.md) | REST API reference (endpoints, fields, error envelope, examples) |
+| [docs/api/CargoTrace.postman_collection.json](docs/api/CargoTrace.postman_collection.json) | Postman collection |
+| [docs/test-evidence/](docs/test-evidence/) | PHPUnit run log used as test evidence |
+| [docs/screenshots/](docs/screenshots/) | UI screenshots |
+| [docs/limitations.md](docs/limitations.md) | Known limitations and future work |
+| [docs/attribution.md](docs/attribution.md) | Libraries, services and external assets credited |
+
 ## Feature checklist (mapped to the brief)
 
 - **Authentication & RBAC** — session login for the web UI, Sanctum bearer tokens for the API, three roles
@@ -44,7 +57,7 @@ Sign in with a demo account from the table below (the password is printed on the
 - **Notifications** — in-app notification centre with unread badge polling.
 - **Administration** — carriers, locations, lanes/delay rules, user accounts, and a filterable audit trail.
 - **REST API + docs** — token API covering every workflow, documented in-app at `/api-docs` with a try-out console,
-  plus a Postman collection in `docs/`.
+  as a written reference in `docs/api/README.md`, and as a Postman collection in `docs/api/`.
 - **Tests** — 36 PHPUnit tests covering auth, authorization, CRUD/validation, lifecycle, tracking ordering,
   exception lifecycle, ETA bands and web smoke checks.
 
@@ -143,6 +156,10 @@ Notes:
 
 ## Architecture
 
+![CargoTrace architecture](docs/architecture.png)
+
+The full ERD is in [docs/data-dictionary.md](docs/data-dictionary.md) (PNG: [docs/erd.png](docs/erd.png)).
+
 ```
 Browser (Blade + vanilla JS)
    │  session cookie / CSRF
@@ -158,7 +175,7 @@ routes/api.php ── auth:sanctum + role ─────► Controllers (Api)  
                                    Notification, Audit, Dashboard, Weather
                                                 │
                                                 ▼
-                         Eloquent models ── MySQL ── migrations / seeders
+                         Eloquent models ── MySQL / PostgreSQL ── migrations / seeders
 ```
 
 Key directories:
@@ -172,7 +189,7 @@ app/Services                            business rules (lifecycle, ETA, tracking
 app/Support/{Domain,Presenter}          domain constants + JSON presenters
 resources/views                         Blade UI
 public/{css,js,vendor}                  design system, app JS, Leaflet, Chart.js
-docs/                                   ERD/data dictionary, Postman collection
+docs/                                   ERD/data dictionary, API reference + Postman, test evidence
 tests/{Feature,Unit}                    automated tests
 ```
 
@@ -201,9 +218,10 @@ curl -X POST http://127.0.0.1:8000/api/login \
 ```
 
 Then send `Authorization: Bearer <token>`. Every endpoint is documented in the app at **/api-docs**,
-including a try-out console, status-code table and envelope examples. The Postman collection lives at
-`docs/CargoTrace.postman_collection.json` (import it and run *Auth → Login* first; the token is saved
-automatically as a collection variable).
+including a try-out console, status-code table and envelope examples. The same reference is in
+[docs/api/README.md](docs/api/README.md). The Postman collection lives at
+`docs/api/CargoTrace.postman_collection.json` (import it and run *Auth → Login* first; the token is
+saved automatically as a collection variable).
 
 Status codes: `200/201` success, `401` unauthenticated, `403` unauthorized, `404` not found, `422` validation
 or lifecycle rule, `429` throttled (`retry_after` returned), `500` generic error without internals.
@@ -230,6 +248,7 @@ php artisan test
 ```
 
 PHPUnit uses SQLite `:memory:` (`phpunit.xml`), so tests do not touch the demo database.
+Latest captured run (36 tests, 116 assertions): [`docs/test-evidence/`](docs/test-evidence/).
 Included suites:
 
 - `tests/Unit/EtaServiceTest.php` — severity bands, threshold breach, delivered precedence.
@@ -241,11 +260,15 @@ Included suites:
 
 ## Known limitations
 
+Short version:
+
 - Single-node demo: no queue workers, websockets or email transport (mail is logged; notifications are in-app).
 - Weather and geocoding depend on Open-Meteo availability; the UI shows a graceful fallback when offline.
 - The ETA is deterministic (no ML), matching the brief's rule-based definition.
 - Seeded data is fictional; no real carrier or customer information is included.
 - Laravel 10 is used because the available runtime is PHP 8.1.
+
+Full list, including hosting constraints and future work: **[docs/limitations.md](docs/limitations.md)**.
 
 ## Attribution
 
@@ -256,3 +279,5 @@ Included suites:
 - Chart.js 4.4.1 (MIT) — https://www.chartjs.org
 - Open-Meteo (CC BY 4.0) — weather forecast and geocoding
 - Icons in `resources/views/partials/icon.blade.php` are hand-written inline SVG.
+
+Full list with versions and licenses: **[docs/attribution.md](docs/attribution.md)**.

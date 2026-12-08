@@ -2,6 +2,10 @@
 
 ## 1. Architecture
 
+![CargoTrace architecture](architecture.png)
+
+The same diagram as Mermaid source (re-render it if the deployment changes):
+
 ```mermaid
 flowchart LR
     subgraph Client
@@ -22,7 +26,7 @@ flowchart LR
     AC --> FR
     FR --> SV[Services: Shipment, Tracking, Exception,<br/>ETA, Notification, Audit, Dashboard, Weather]
     SV --> M[Eloquent models]
-    M --> DB[(MySQL cargotrace)]
+    M --> DB[(MySQL locally / PostgreSQL on Railway)]
     SV --> EXT[Open-Meteo forecast + geocoding]
     B -->|fetch| EXT2[/weather/current, /geocode/]
 ```
@@ -31,6 +35,10 @@ Layered flow: **routes → middleware → controller → FormRequest/Policy → 
 Services own transactions, audit writes and notifications; controllers only translate HTTP.
 
 ## 2. ERD
+
+![Entity relationship diagram](erd.png)
+
+Mermaid source below (kept in sync with `erd.png`):
 
 ```mermaid
 erDiagram
