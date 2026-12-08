@@ -1,0 +1,292 @@
+======================================================================
+ CARGO TRACE - PANDUAN INSTALASI
+ Global Shipment Visibility & Tracking Platform (Laravel 10 + PHP 8.1)
+======================================================================
+
+Dokumen ini menjelaskan cara memasang dan menjalankan project dari nol,
+baik di komputer lokal (XAMPP/Windows) maupun sebagai container di hosting.
+Semua perintah mengikuti isi repository: composer.json, .env.example,
+Dockerfile, phpunit.xml, dan database/seeders.
+
+Ringkasan komponen (kebutuhan masing-masing):
+
+  Komponen             Teknologi                          Perlu install?
+  ------------------   --------------------------------   --------------
+  Web UI               Blade + CSS/JS statis (public/)    tidak (no build)
+  REST API             Laravel + Sanctum (token)          ikut Laravel
+  Database lokal       MySQL/MariaDB (XAMPP)              ya
+  Database hosting     PostgreSQL                         via provider
+  Peta & grafik        Leaflet 1.9.4, Chart.js 4.4.1      tidak (vendored)
+  Cuaca & geocoding    Open-Meteo API                     tidak (tanpa API key)
+  Test                 PHPUnit 10 + SQLite :memory:       ikut composer
+
+----------------------------------------------------------------------
+1. PRASYARAT
+----------------------------------------------------------------------
+
+Wajib:
+  - PHP 8.1 atau lebih baru (project ini diuji di PHP 8.1.25 / XAMPP).
+    Ekstensi yang harus aktif di php.ini:
+      pdo_mysql, mbstring, openssl, fileinfo, curl, tokenizer,
+      xml, ctype, json
+    (semua sudah aktif pada instalasi XAMPP standar)
+  - Composer 2.x              -> https://getcomposer.org
+  - MySQL / MariaDB           -> sudah termasuk di XAMPP
+  - Git (opsional, untuk clone)
+
+Tidak perlu:
+  - Node.js / npm / Vite. Frontend memakai file statis di public/
+    (tidak ada langkah "npm run build").
+
+----------------------------------------------------------------------
+2. AMBIL KODE PROJECT
+----------------------------------------------------------------------
+
+Opsi A - clone dengan Git:
+
+  git clone https://github.com/rafanaufalahmad1003-bit/CargoTrace.git
+  cd CargoTrace
+
+Opsi B - download ZIP dari GitHub:
+  Code -> Download ZIP, lalu ekstrak, misalnya ke C:\xampp\htdocs\CargoTrace
+
+----------------------------------------------------------------------
+3. INSTALL DEPENDENCY PHP
+----------------------------------------------------------------------
+
+Dari folder project (yang berisi file artisan):
+
+  composer install
+
+Perintah ini mengunduh Laravel 10, Sanctum, PHPUnit, dll. ke folder
+vendor/ (tidak ikut di repository).
+
+----------------------------------------------------------------------
+4. KONFIGURASI .ENV
+----------------------------------------------------------------------
+
+  Windows (cmd/PowerShell):  copy .env.example .env
+  Git Bash / Linux:          cp .env.example .env
+
+Lalu buat application key (WAJIB, kalau dilewati akan muncul error
+"MissingAppKeyException" / 500):
+
+  php artisan key:generate
+
+Nilai penting di .env (default sudah cocok untuk XAMPP):
+
+  APP_NAME=CargoTrace
+  APP_URL=http://localhost:8000
+
+  DB_CONNECTION=mysql
+  DB_HOST=127.0.0.1
+  DB_PORT=3306
+  DB_DATABASE=cargotrace
+  DB_USERNAME=root
+  DB_PASSWORD=          <-- kosong untuk XAMPP default
+
+  CARGOTRACE_DEMO_PASSWORD="CargoTrace#2026"   <-- password akun demo
+
+  OPEN_METEO_FORECAST_URL=https://api.open-meteo.com/v1/forecast
+  OPEN_METEO_GEOCODE_URL=https://geocoding-api.open-meteo.com/v1/search
+  (tanpa API key; fitur cuaca tetap jalan tanpa konfigurasi)
+
+Setiap kali .env diubah:
+
+  php artisan config:clear
+
+----------------------------------------------------------------------
+5. SIAPKAN DATABASE
+----------------------------------------------------------------------
+
+Buat database kosong bernama cargotrace.
+
+Lewat phpMyAdmin:
+  http://localhost/phpmyadmin -> New -> nama: cargotrace
+  -> collation: utf8mb4_unicode_ci
+
+Lewat CLI MySQL:
+
+  mysql -u root -e "CREATE DATABASE IF NOT EXISTS cargotrace CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+Lalu buat tabel + isi data demo (carriers, locations, lanes,
+shipments, tracking, exceptions, akun demo):
+
+  php artisan migrate:fresh --seed
+
+Perintah lain yang tersedia:
+
+  php artisan migrate                 -> jalankan migration baru saja
+  php artisan migrate:fresh --seed    -> reset total + seed ulang
+  php artisan cargotrace:seed-demo-if-empty
+                                      -> seed hanya jika tabel users kosong
+                                         (dipakai otomatis oleh Docker)
+
+----------------------------------------------------------------------
+6. JALANKAN APLIKASI
+----------------------------------------------------------------------
+
+Cara yang direkomendasikan (built-in server):
+
+  php artisan serve --host=127.0.0.1 --port=8000
+
+Buka: http://127.0.0.1:8000  (otomatis diarahkan ke /login)
+
+Alternatif lewat Apache XAMPP:
+  letakkan project di C:\xampp\htdocs\CargoTrace, nyalakan Apache+MySQL,
+  buka http://localhost/CargoTrace/public
+  (pastikan mod_rewrite aktif dan APP_URL disesuaikan)
+
+----------------------------------------------------------------------
+7. AKUN DEMO
+----------------------------------------------------------------------
+
+Password semua akun = nilai CARGOTRACE_DEMO_PASSWORD di .env
+(default: CargoTrace#2026). Di halaman login ada tombol isi-otomatis.
+
+  Role          Email
+  -----------   --------------------------------
+  Admin         admin@cargotrace.test
+  Operator      operator@cargotrace.test
+  Operator 2    clara.operator@cargotrace.test
+  Customer      customer@cargotrace.test
+  Customer      atlas@cargotrace.test
+  Customer      southern@cargotrace.test
+  Customer      meridian@cargotrace.test
+
+Catatan: halaman web saat ini TIDAK menyediakan form daftar (sign-up).
+Akun dibuat lewat salah satu cara:
+  a. login sebagai admin -> menu Users -> tambah akun (pilih role), atau
+  b. API POST /api/register (khusus role customer), atau
+  c. akun demo dari seeder di atas.
+
+----------------------------------------------------------------------
+8. REST API (OPSIONAL)
+----------------------------------------------------------------------
+
+Base URL lokal: http://127.0.0.1:8000/api
+
+Ambil token:
+
+  curl -X POST http://127.0.0.1:8000/api/login \
+    -H "Accept: application/json" -H "Content-Type: application/json" \
+    -d "{\"email\":\"operator@cargotrace.test\",\"password\":\"CargoTrace#2026\"}"
+
+Pakai token di setiap request:
+
+  Authorization: Bearer <token>
+
+Dokumentasi:
+  - di aplikasi: http://127.0.0.1:8000/api-docs (ada try-out console)
+  - markdown   : docs/api/README.md
+  - Postman    : docs/api/CargoTrace.postman_collection.json
+                 (import, jalankan folder Auth -> Login lebih dulu;
+                  token tersimpan otomatis sebagai collection variable)
+
+----------------------------------------------------------------------
+9. MENJALANKAN TEST
+----------------------------------------------------------------------
+
+  php artisan test
+
+Hasil yang diharapkan: 36 passed (116 assertions).
+Test memakai SQLite :memory: (lihat phpunit.xml), jadi TIDAK menyentuh
+database demo. Syarat: .env sudah ada dan APP_KEY sudah dibuat (langkah 4).
+
+Bukti hasil test terakhir ada di docs/test-evidence/.
+
+----------------------------------------------------------------------
+10. DEPLOY SEBAGAI CONTAINER (DOCKER / RAILWAY / RENDER)
+----------------------------------------------------------------------
+
+Project sudah menyertakan Dockerfile (php:8.1-apache) dan
+docker/entrypoint.sh yang otomatis menjalankan:
+
+  php artisan config:clear
+  php artisan migrate --force
+  php artisan cargotrace:seed-demo-if-empty
+  apache2-foreground   (mendengarkan $PORT, default 8080)
+
+Build image lokal (opsional):
+
+  docker build -t cargotrace .
+
+Jalankan dengan PostgreSQL (contoh; nilai APP_KEY diambil dari
+perintah "php artisan key:generate --show"):
+
+  docker run -p 8080:8080 \
+    -e APP_ENV=production -e APP_DEBUG=false \
+    -e APP_KEY="base64:ISI_HASIL_KEY_GENERATE_SHOW" \
+    -e APP_URL=http://localhost:8080 \
+    -e DB_CONNECTION=pgsql \
+    -e DATABASE_URL=postgres://user:password@host:5432/cargotrace \
+    -e SESSION_DRIVER=database -e LOG_CHANNEL=stderr \
+    cargotrace
+
+Deploy ke Railway (ringkas, tanpa kartu kredit):
+  1. railway.com -> login GitHub -> New Project -> Deploy from GitHub repo
+     -> pilih CargoTrace (Dockerfile terdeteksi otomatis).
+  2. New -> Database -> Add PostgreSQL.
+  3. Isi Variables di service aplikasi:
+       APP_NAME=CargoTrace
+       APP_ENV=production
+       APP_DEBUG=false
+       APP_KEY=${{ secret(32) }}
+       DB_CONNECTION=pgsql
+       DATABASE_URL=${{Postgres.DATABASE_URL}}
+       SESSION_DRIVER=database
+       LOG_CHANNEL=stderr
+  4. Settings -> Networking -> Generate Domain (target port 8080),
+     lalu set APP_URL=https://<domain-anda>.up.railway.app
+  5. Deploy. Setiap push ke branch main memicu build ulang.
+
+Penting: tanpa APP_KEY permanen, entrypoint membuat key sementara dan
+semua sesi login ter-reset setiap restart container.
+
+----------------------------------------------------------------------
+11. PERINTAH HARIAN (CHEAT SHEET)
+----------------------------------------------------------------------
+
+  php artisan serve                  jalankan server lokal
+  php artisan migrate:fresh --seed   reset database + data demo
+  php artisan test                   jalankan 36 test
+  php artisan route:list             lihat semua route web + API
+  php artisan optimize:clear         bersihkan cache config/route/view
+  php artisan tinker                 REPL untuk cek data
+
+----------------------------------------------------------------------
+12. TROUBLESHOOTING
+----------------------------------------------------------------------
+
+- "No application encryption key has been specified" / 500 saat buka web
+  -> php artisan key:generate
+
+- "could not find driver" (PDO)
+  -> aktifkan extension=pdo_mysql di C:\xampp\php\php.ini, restart Apache
+
+- "Access denied for user 'root'@'localhost'"
+  -> cek DB_USERNAME / DB_PASSWORD di .env (XAMPP default: root, kosong)
+
+- "Unknown database 'cargotrace'"
+  -> buat database dulu (langkah 5), lalu php artisan migrate --seed
+
+- "Class ... not found" / "vendor/autoload.php not found"
+  -> composer install
+
+- Halaman tampil tanpa style / data tidak berubah setelah edit .env
+  -> php artisan optimize:clear
+
+- Port 8000 sudah dipakai
+  -> php artisan serve --port=8001
+
+- Panel cuaca kosong / "unavailable"
+  -> server tidak bisa menjangkau Open-Meteo; aplikasi tetap berjalan
+     dengan fallback (bukan error instalasi)
+
+- /register membalas 404
+  -> memang belum ada halaman daftar di web (lihat catatan di bagian 7)
+
+======================================================================
+Selesai. Untuk pertanyaan fitur dan batasan aplikasi, lihat README.md,
+docs/limitations.md, dan docs/attribution.md.
+======================================================================

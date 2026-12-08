@@ -29,6 +29,7 @@ Sign in with a demo account from the table below (the password is printed on the
 
 | Document | Contents |
 |---|---|
+| [INSTALL.txt](INSTALL.txt) | Step-by-step installation guide (Bahasa Indonesia): prerequisites, `.env`, database, run, demo accounts, Docker/Railway, troubleshooting |
 | [docs/data-dictionary.md](docs/data-dictionary.md) | Architecture + ERD (Mermaid source) and the full data dictionary |
 | [docs/erd.png](docs/erd.png) · [docs/architecture.png](docs/architecture.png) | Rendered diagrams |
 | [docs/api/README.md](docs/api/README.md) | REST API reference (endpoints, fields, error envelope, examples) |
