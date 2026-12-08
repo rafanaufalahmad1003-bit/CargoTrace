@@ -1,8 +1,7 @@
 # Test evidence
 
-![PHPUnit run — 36 passed, 116 assertions](phpunit-run.png)
-
-`phpunit-output.txt` is the captured console output of the automated test suite on this machine:
+`phpunit-output.txt` is the captured console output of the automated test suite on this machine,
+and `phpunit-run.png` is the screenshot of that run:
 
 | Metric | Value |
 |---|---|
